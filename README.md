@@ -155,6 +155,43 @@ migration script for pre-1.13 projects live in
 [wasmcart-defold-examples](https://github.com/wasmcart/wasmcart-defold-examples),
 which carries twelve carts including five complete games.
 
+## The same project as a native game
+
+A cart's game is an ordinary Defold 1.14.0 project. This port replaces only
+Defold's platform layer (the files listed under
+[How this repo is organised](#how-this-repo-is-organised)), and a game calls
+no wasmcart-specific Lua API. So upstream Defold builds the same source as a
+native game with no WebAssembly in it, on upstream's own prebuilt engine:
+
+```bash
+java -jar bob-1.14.0.jar --root <game> \
+    --platform x86_64-linux --architectures x86_64-linux \
+    --archive --variant release --bundle-output native-out \
+    resolve distclean build bundle
+# -> native-out/<title>/<title>.x86_64 + game.{arci,arcd,dmanifest,projectc}
+```
+
+The editor's Project > Bundle does the same, and other targets take their
+Defold names (`x86_64-win32`, `arm64-macos`, `arm64-android`, ...). Checked
+on the examples' `breakout`: the Linux bundle boots as Defold 1.14.0 and runs
+the game.
+
+What changes from a cart build:
+
+- **Defold 1.14.0**, the release this engine is, for bob or the editor.
+- **No `--platform wasm-web` or `--use-uncompressed-lua-source`.** Both are
+  for the cart only; a native build compiles Lua bytecode for its target.
+- **C++ native extensions** build through Defold's Extender (its build
+  server, or a self-hosted one), not [the SDK](#native-extensions-the-sdk).
+  A cart-only stand-in for an extension is swapped back for the original.
+- **Behaviour.** A cart gets exactly 1/60 s per host frame; a native build's
+  `dt` follows the display. `sys.save` writes a file instead of the ABI save
+  block. The window takes `game.project`'s size, not the host's preferred
+  size, and renders with native OpenGL or Vulkan.
+
+The examples repo's README has the per-game details (cart extension
+stand-ins, the showcase games' migrated source).
+
 ## Dual GL and WebGPU carts
 
 The same build also produces a dual engine, with Defold's GL adapter and its
